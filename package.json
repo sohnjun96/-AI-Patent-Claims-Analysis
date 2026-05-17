@@ -1,0 +1,9 @@
+{
+  "name": "ai-patent-claims-analysis",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "check": "node --check js/app.js && node --check js/detail.js && node --check js/analysis.js && node --check js/prompt-utils.js && node --check js/validate.js && node --check js/api.js && node --check js/excel.js && node --check js/storage.js && node --check js/defaultArtifacts.js && node --check js/config.js"
+  }
+}

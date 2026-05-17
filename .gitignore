@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+*.tsbuildinfo
+data.xlsx
+package-lock.json
+디자인 참고/

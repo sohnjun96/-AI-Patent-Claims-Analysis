@@ -1,0 +1,12 @@
+{
+  "ADDITION": "구성 추가",
+  "DELETION": "구성 삭제",
+  "ADDED_LIMITATION": "부가 한정",
+  "LIMITATION": "한정",
+  "CLARIFICATION": "명확화",
+  "BROADENING": "확장",
+  "SUBSTITUTION": "치환",
+  "MIXED": "혼합 변경",
+  "UNCHANGED": "변경 없음",
+  "UNCERTAIN": "불확실"
+}
