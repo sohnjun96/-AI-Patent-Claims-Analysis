@@ -32,7 +32,8 @@ const elements = {
   baseUrlInput: document.getElementById("base-url-input"),
   normalizedBaseUrlInput: document.getElementById("normalized-base-url-input"),
   apiKeyInput: document.getElementById("api-key-input"),
-  modelSelect: document.getElementById("model-select"),
+  modelInput: document.getElementById("model-input"),
+  modelOptions: document.getElementById("model-options"),
   temperatureInput: document.getElementById("temperature-input"),
   concurrencyInput: document.getElementById("concurrency-input"),
   saveMessage: document.getElementById("save-message"),
@@ -215,6 +216,7 @@ function renderSettings() {
   elements.baseUrlInput.value = settings.baseUrlInput;
   elements.normalizedBaseUrlInput.value = settings.normalizedBaseUrl;
   elements.apiKeyInput.value = settings.apiKey;
+  elements.modelInput.value = settings.model || "";
   elements.temperatureInput.value = settings.temperature;
   elements.concurrencyInput.value = settings.concurrency;
   elements.layer1PromptInput.value = settings.artifacts.prompts.layer1;
@@ -228,14 +230,13 @@ function renderSettings() {
 
 function renderModelOptions(models) {
   const currentValue = state.settings.model;
-  elements.modelSelect.innerHTML = '<option value="">모델 선택</option>';
+  elements.modelOptions.innerHTML = "";
   models.forEach((model) => {
     const option = document.createElement("option");
     option.value = model;
-    option.textContent = model;
-    elements.modelSelect.appendChild(option);
+    elements.modelOptions.appendChild(option);
   });
-  elements.modelSelect.value = currentValue || "";
+  elements.modelInput.value = currentValue || "";
 }
 
 function createPreviewButton(row, field) {
@@ -350,7 +351,7 @@ function syncSettingsFromInputs() {
   const settings = state.settings;
   settings.baseUrlInput = elements.baseUrlInput.value.trim();
   settings.apiKey = elements.apiKeyInput.value;
-  settings.model = elements.modelSelect.value;
+  settings.model = elements.modelInput.value.trim();
   settings.temperature = Number(elements.temperatureInput.value);
   settings.concurrency = Number(elements.concurrencyInput.value);
   settings.artifacts.prompts.layer1 = elements.layer1PromptInput.value;
@@ -372,11 +373,15 @@ async function handleRefreshModels() {
     renderModelOptions(models);
     if (!state.settings.model && models.length > 0) {
       state.settings.model = models[0];
-      elements.modelSelect.value = models[0];
+      elements.modelInput.value = models[0];
     }
     setMessage(elements.modelMessage, `${models.length}개 모델을 불러왔습니다.`);
   } catch (error) {
-    setMessage(elements.modelMessage, error instanceof Error ? error.message : "모델 목록 조회 실패", true);
+    setMessage(
+      elements.modelMessage,
+      `${error instanceof Error ? error.message : "모델 목록 조회 실패"} 직접 입력한 모델명을 사용할 수 있습니다.`,
+      true
+    );
   }
 }
 

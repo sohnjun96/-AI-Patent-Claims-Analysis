@@ -157,9 +157,8 @@
               </label>
               <label>
                 모델
-                <select id="model-select">
-                  <option value="">모델 선택</option>
-                </select>
+                <input id="model-input" list="model-options" placeholder="모델명을 입력하거나 목록에서 선택" autocomplete="off" />
+                <datalist id="model-options"></datalist>
               </label>
               <label>
                 Temperature
