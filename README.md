@@ -1,6 +1,6 @@
 # 청구범위 감축 분석기
 
-OpenAI-compatible `/v1` API를 이용해 특허 청구범위 감축률을 분석하는 풀페이지 크롬 확장 프로그램입니다.
+OpenAI-compatible `/v1` 또는 OpenWebUI `/api` API 루트를 이용해 특허 청구범위 감축률을 분석하는 풀페이지 크롬 확장 프로그램입니다.
 
 ## 설치
 
@@ -26,3 +26,12 @@ OpenAI-compatible `/v1` API를 이용해 특허 청구범위 감축률을 분석
 - Layer 1, Layer 2, Layer 3 순차 분석
 - 감축률 요약 및 상세 리포트
 - 결과 엑셀 내보내기
+
+## Base URL 규칙
+
+Base URL은 실제 API prefix까지 포함해 입력합니다.
+
+- OpenAI: `https://api.openai.com/v1`
+- OpenWebUI: `https://llm.moip.go.kr/api`
+
+앱은 위 Base URL 뒤에 `/models`, `/chat/completions`만 붙여 호출합니다.

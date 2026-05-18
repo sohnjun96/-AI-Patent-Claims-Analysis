@@ -1,8 +1,8 @@
 export const STORAGE_KEY = "claim-reduction-settings-native";
 
 export const DEFAULT_SETTINGS = {
-  baseUrlInput: "https://api.openai.com",
-  normalizedBaseUrl: "https://api.openai.com",
+  baseUrlInput: "https://api.openai.com/v1",
+  normalizedBaseUrl: "https://api.openai.com/v1",
   apiKey: "",
   model: "",
   temperature: 0.1,

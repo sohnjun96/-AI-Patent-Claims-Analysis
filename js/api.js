@@ -8,11 +8,13 @@ export function normalizeBaseUrl(input) {
   const url = new URL(normalizedInput);
   let path = url.pathname.replace(/\/+$/, "");
 
-  path = path.replace(/\/v1\/chat\/completions$/i, "");
   path = path.replace(/\/chat\/completions$/i, "");
-  path = path.replace(/\/v1\/models$/i, "");
   path = path.replace(/\/models$/i, "");
-  path = path.replace(/\/v1$/i, "");
+  path = path.replace(/\/+$/, "");
+
+  if (!path && url.hostname.toLowerCase() === "api.openai.com") {
+    path = "/v1";
+  }
 
   return `${url.origin}${path}`;
 }
@@ -34,11 +36,46 @@ function extractMessageContent(data) {
       .join("");
   }
 
+  if (typeof data?.message?.content === "string") {
+    return data.message.content;
+  }
+
+  if (typeof data?.content === "string") {
+    return data.content;
+  }
+
+  if (typeof data?.response === "string") {
+    return data.response;
+  }
+
   throw new Error(data?.error?.message || "모델 응답 본문을 찾을 수 없습니다.");
 }
 
+function extractModelIds(data) {
+  const candidates = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.data)
+      ? data.data
+      : Array.isArray(data?.models)
+        ? data.models
+        : data?.models && typeof data.models === "object"
+          ? Object.values(data.models)
+          : [];
+
+  return [...new Set(
+    candidates
+      .map((item) => {
+        if (typeof item === "string") {
+          return item;
+        }
+        return item?.id || item?.name || item?.model || item?.info?.id || null;
+      })
+      .filter(Boolean)
+  )];
+}
+
 export async function fetchModels(settings) {
-  const response = await fetch(buildApiUrl(settings.normalizedBaseUrl, "/v1/models"), {
+  const response = await fetch(buildApiUrl(settings.normalizedBaseUrl, "/models"), {
     headers: {
       Authorization: `Bearer ${settings.apiKey}`
     }
@@ -49,11 +86,11 @@ export async function fetchModels(settings) {
   }
 
   const data = await response.json();
-  return (data.data || []).map((item) => item.id).filter(Boolean);
+  return extractModelIds(data);
 }
 
 export async function runChatCompletion(settings, prompt) {
-  const response = await fetch(buildApiUrl(settings.normalizedBaseUrl, "/v1/chat/completions"), {
+  const response = await fetch(buildApiUrl(settings.normalizedBaseUrl, "/chat/completions"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -62,6 +99,7 @@ export async function runChatCompletion(settings, prompt) {
     body: JSON.stringify({
       model: settings.model,
       temperature: settings.temperature,
+      stream: false,
       messages: [
         {
           role: "user",
