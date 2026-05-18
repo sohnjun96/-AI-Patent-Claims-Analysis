@@ -463,7 +463,7 @@ export async function analyzeRow(inputRow, settings) {
   }
 }
 
-export async function analyzeRows(rows, settings, onProgress) {
+export async function analyzeRows(rows, settings, onProgress, onResult) {
   const concurrency = Math.max(1, Number(settings.concurrency) || 1);
   const results = new Array(rows.length);
   let cursor = 0;
@@ -474,6 +474,7 @@ export async function analyzeRows(rows, settings, onProgress) {
       const currentIndex = cursor;
       cursor += 1;
       results[currentIndex] = await analyzeRow(rows[currentIndex], settings);
+      onResult?.(results[currentIndex], currentIndex);
       completed += 1;
       onProgress(completed, rows.length);
     }

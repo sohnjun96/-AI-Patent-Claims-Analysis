@@ -268,11 +268,16 @@ function renderInputRows() {
   });
 }
 
+function getCompletedResults() {
+  return state.results.filter(Boolean);
+}
+
 function renderSummary() {
   const total = state.inputRows.length;
-  const success = state.results.filter((item) => item.status === "SUCCESS").length;
-  const failed = state.results.filter((item) => item.status === "FAILED").length;
-  const scoredResults = state.results.filter((item) => item.aggregateScore !== null);
+  const completedResults = getCompletedResults();
+  const success = completedResults.filter((item) => item.status === "SUCCESS").length;
+  const failed = completedResults.filter((item) => item.status === "FAILED").length;
+  const scoredResults = completedResults.filter((item) => item.aggregateScore !== null);
   const average = scoredResults.length
     ? (
         scoredResults.reduce((sum, item) => sum + item.aggregateScore, 0) /
@@ -313,12 +318,13 @@ function openDetailPage(result) {
 
 function renderResults() {
   elements.resultsTableBody.innerHTML = "";
+  const completedResults = getCompletedResults();
 
   if (elements.resultEmptyNote) {
-    elements.resultEmptyNote.style.display = state.results.length > 0 ? "none" : "block";
+    elements.resultEmptyNote.style.display = completedResults.length > 0 ? "none" : "block";
   }
 
-  state.results.forEach((result) => {
+  completedResults.forEach((result) => {
     const tr = document.createElement("tr");
     const canOpenDetail = result.status === "SUCCESS" && result.pairViews.length > 0;
     tr.innerHTML = `
@@ -439,24 +445,34 @@ async function handleAnalyze() {
     }
 
     state.running = true;
-    state.results = [];
+    state.results = new Array(state.inputRows.length);
     updateProgressState(0, state.inputRows.length);
     state.lastElapsedMs = 0;
     renderResults();
     renderSummary();
 
     elements.analyzeButton.disabled = true;
+    elements.exportButton.disabled = true;
     elements.analyzeButton.textContent = ANALYZE_BUTTON_RUNNING_LABEL;
     setMessage(elements.uploadMessage, "");
     setMessage(elements.progressMessage, `0 / ${state.progressTotal} 처리 완료`);
     setAnalysisStatus("분석 시작");
     startAnalysisTimer();
 
-    state.results = await analyzeRows(state.inputRows, state.settings, (current, total) => {
-      updateProgressState(current, total);
-      setMessage(elements.progressMessage, `${current} / ${total} 처리 완료`);
-      setAnalysisStatus(`분석 중: ${current} / ${total}`);
-    });
+    state.results = await analyzeRows(
+      state.inputRows,
+      state.settings,
+      (current, total) => {
+        updateProgressState(current, total);
+        setMessage(elements.progressMessage, `${current} / ${total} 처리 완료`);
+        setAnalysisStatus(`분석 중: ${current} / ${total}`);
+      },
+      (result, index) => {
+        state.results[index] = result;
+        renderResults();
+        renderSummary();
+      }
+    );
 
     updateProgressState(state.inputRows.length, state.inputRows.length);
     stopAnalysisTimer();
@@ -472,6 +488,7 @@ async function handleAnalyze() {
   } finally {
     state.running = false;
     elements.analyzeButton.disabled = false;
+    elements.exportButton.disabled = false;
     elements.analyzeButton.textContent = ANALYZE_BUTTON_LABEL;
   }
 }
@@ -483,7 +500,7 @@ async function handleResetArtifacts() {
 }
 
 function handleExport() {
-  exportResults(state.results, state.inputRows);
+  exportResults(getCompletedResults(), state.inputRows);
 }
 
 function bindDialogBackdropClose(dialog) {
