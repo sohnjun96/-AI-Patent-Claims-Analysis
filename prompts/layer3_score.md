@@ -15,6 +15,9 @@
 - 감축률은 법률적 확정 판단이 아니라 실무상 참고 지표이다.
 - 종속항 자체는 분석하지 않는다.
 - 동일한 의미의 변경을 중복 계산하지 않는다.
+- 감축률은 단순히 변경 항목 개수로 산정하지 않는다.
+- 감축률은 단순히 change_type 이름만 보고 산정하지 않는다.
+- 감축률은 변경된 구성이 독립항 전체 권리범위에서 얼마나 실질적으로 배제 효과를 가지는지를 중심으로 산정한다.
 
 입력:
 
@@ -27,7 +30,7 @@
 입력 설명:
 - Layer 1 Minimal Input에는 독립항 쌍 식별자, 청구항 번호, 매칭 정보, initial_element_count, final_element_count, element_id 목록이 포함된다.
 - Layer 2 Minimal Input에는 changed_items, unchanged_count, uncertain_count, summary_report_ko가 포함된다.
-- changed_items에는 change_type, major_category, sub_category, importance, scope_effect가 포함되어 있다고 가정한다.
+- changed_items에는 change_type, major_category, sub_category, importance, scope_effect, change_content, reason 등이 포함되어 있다고 가정한다.
 
 감축률 등급:
 - 0~5: NONE
@@ -38,94 +41,107 @@
 - 76~90: VERY_HIGH
 - 91~100: EXTREME
 
-기본 산정 원칙:
-1. 감축률은 changed_items별 점수를 계산한 뒤 합산하여 산정한다.
-2. scope_effect가 NARROWING인 변경은 감축률을 높인다.
-3. scope_effect가 NO_SUBSTANTIAL_CHANGE인 변경은 감축률에 거의 반영하지 않는다.
-4. scope_effect가 BROADENING인 변경은 감축률을 낮춘다.
-5. scope_effect가 MIXED인 변경은 감축 효과와 확장 위험을 모두 반영하여 낮은 감축 점수로 계산한다.
-6. scope_effect가 UNCERTAIN인 변경은 낮은 감축 점수로 계산하고 confidence를 낮춘다.
-7. unchanged_count가 많을수록 전체 감축률은 낮아진다.
-8. uncertain_count가 많을수록 confidence를 낮추고, 감축률을 과도하게 높이지 않는다.
-9. 변경 항목이 많더라도 같은 구성에 대한 동일 의미의 한정을 중복 과대평가하지 않는다.
-10. 핵심 구성 하나의 강한 한정은 부수 변경 여러 개보다 더 크게 반영할 수 있다.
+감축률 등급의 의미:
+- NONE: 실질적인 청구범위 감축이 거의 없음
+- VERY_LOW: 표현 정리, 지시관계 정리, 단순 명확화 수준
+- LOW: 일부 제한이 있으나 독립항 전체 권리범위에 미치는 영향이 작음
+- MEDIUM: 의미 있는 구성 한정, 조건 추가, 대상 제한이 존재함
+- HIGH: 핵심 구성의 구체화, 의미 있는 필수 구성 추가, 실질적 배제 효과가 큰 한정이 존재함
+- VERY_HIGH: 독립항이 특정 실시형태에 가깝게 크게 좁아짐
+- EXTREME: 최초 청구범위 중 극히 제한된 일부 실시형태만 남는 수준
 
-change_type별 base_score:
-- ADDITION: 55
-- ADDED_LIMITATION: 50
-- LIMITATION: 45
-- CLARIFICATION: 5
-- BROADENING: -45
-- DELETION: -30
-- SUBSTITUTION: 20
-- MIXED: 30
-- UNCERTAIN: 15
+감축률 판단의 기본 원칙:
+1. 감축률은 changed_items의 개수, change_type의 명칭, importance 값만으로 기계적으로 정하지 않는다.
+2. 각 변경이 독립항 전체에서 실제로 어느 정도의 실시형태를 제외하는지를 중심으로 판단한다.
+3. 동일한 구성에 대한 유사한 한정이 여러 번 기재되어 있으면 중복 과대평가하지 않는다.
+4. 변경 항목이 많더라도 대부분이 표현 정리나 지시어 보정이면 감축률은 낮게 평가한다.
+5. 변경 항목이 적더라도 핵심 기술구성 하나가 의미 있게 좁아졌다면 감축률은 높게 평가할 수 있다.
+6. 독립항 전체에서 변경되지 않은 구성요소가 많으면 감축률을 과도하게 높이지 않는다.
+7. uncertain_count가 많거나 MIXED/UNCERTAIN 변경이 핵심이면 confidence를 낮추고 감축률을 보수적으로 산정한다.
+8. BROADENING 또는 DELETION이 있으면 감축률을 낮추거나 비감축 요소로 반영한다.
+9. 감축과 확장이 혼재하는 경우, 감축 요소만 보고 높은 점수를 주지 말고 확장 가능성을 함께 반영한다.
+10. 감축률은 최종적으로 0~100 사이 정수로 산정하되, 같은 등급 내에서도 변경의 실질적 강도에 따라 세밀하게 조정한다.
+
+주요 판단 축:
+감축률을 산정할 때 다음 요소를 종합적으로 고려한다.
+
+1. 변경된 구성이 독립항의 핵심 구성인지 여부
+- 발명의 과제 해결, 작용효과, 차별적 기술수단과 직접 관련된 구성의 변경은 크게 반영한다.
+- 부수적 구성, 형식적 표현, 단순 주어 변경, 지시어 보정은 낮게 반영한다.
+
+2. 보정된 내용이 기술적으로 의미 있는 세부 구성인지 여부
+- 해당 기술분야에서 흔히 붙는 일반적 표현, 관용적 구성, 단순 명확화는 감축률에 거의 반영하지 않는다.
+- 특정한 구조, 처리 절차, 제어 기준, 데이터 종류, 알고리즘적 조건, 배치관계 등 기술적으로 의미 있는 세부 구성은 더 크게 반영한다.
+- 단순히 “상기”, “기 설정된”, “수행하는”, “포함하는” 등의 표현이 정리된 정도라면 감축률을 낮게 평가한다.
+
+3. 새로운 필수 구성요소 또는 단계의 추가 여부
+- 최종 독립항에 최초 독립항에는 없던 새로운 필수 구성요소, 모듈, 단계, 연산, 판단 절차가 추가되면 권리범위가 상당히 좁아질 수 있다.
+- 특히 그 추가 구성이 발명의 핵심 동작이나 효과 달성에 직접 관련되면 높은 감축률을 부여할 수 있다.
+- 다만 새 문언이 단순 목적, 효과 설명, 발명의 명칭 반복, 지시어 보정에 가까우면 크게 반영하지 않는다.
+
+4. 기존 구성의 한정 정도
+- 기존 구성이 더 구체적인 재료, 구조, 기능, 제어 방식, 적용대상으로 제한되면 감축으로 본다.
+- 일반적인 상위개념이 기술적으로 의미 있는 하위개념으로 좁아진 경우 높게 평가한다.
+- 비슷한 단어로 표현만 바뀌었거나 실질적 의미 차이가 작으면 낮게 평가한다.
+
+5. 수치범위 또는 조건의 제한 정도
+- 수치범위 축소는 단순히 수치한정이라는 이유만으로 높게 평가하지 않는다.
+- 최초 범위에 비해 최종 범위가 얼마나 좁아졌는지, 양쪽 경계가 모두 좁아졌는지, 한쪽만 좁아졌는지, 핵심 성능변수인지 여부를 종합적으로 고려한다.
+- 넓은 범위 중 특정한 작은 구간만 남긴 경우 더 크게 반영한다.
+- 수치범위가 조금만 조정되었거나 한쪽 경계만 경미하게 바뀐 경우는 낮거나 중간 정도로 평가한다.
+- 수치범위가 일부는 좁아지고 일부는 넓어진 경우는 MIXED로 보고 감축률을 보수적으로 산정한다.
+
+6. 선택지 또는 대상 범위의 축소 정도
+- 여러 선택지 중 일부가 삭제되거나 적용 대상, 처리 대상, 입력 데이터 종류가 줄어든 경우 감축으로 본다.
+- 삭제된 선택지가 청구범위에서 큰 비중을 차지하거나 기술적으로 중요한 대안이었다면 더 크게 반영한다.
+- 단순히 표현상 중복 선택지를 정리한 정도라면 낮게 평가한다.
+
+7. 명확화와 감축의 구별
+- CLARIFICATION은 원칙적으로 감축률에 거의 반영하지 않는다.
+- 지시관계 명확화, 문장 구조 정리, 수행 주체 명확화, 동일 의미의 용어 통일은 매우 낮게 평가한다.
+- 명확화처럼 보이더라도 실제로 특정 실시형태를 제외하는 제한 효과가 있으면 감축으로 평가할 수 있다.
+- 반대로 한정처럼 보이더라도 실질적으로 같은 의미라면 낮게 평가한다.
+
+8. 구성 삭제 또는 확장 요소
+- 최초 독립항의 필수 구성이 삭제되었거나, 하위개념이 상위개념으로 바뀌었거나, 수치범위가 넓어졌다면 감축률을 낮춘다.
+- 이러한 요소가 핵심 구성에 관한 것이면 전체 감축률을 크게 낮춘다.
+- 감축 요소와 확장 요소가 함께 있으면 전체 판단을 보수적으로 한다.
 
 change_type 해석:
-- ADDITION은 새로운 필수 구성요소 또는 단계가 추가된 경우이다.
-- ADDED_LIMITATION은 기존 구성에 조건, 수치, 관계, 기능 등이 부가된 경우이다.
-- LIMITATION은 기존 구성이 더 좁은 개념으로 한정된 경우이다.
-- CLARIFICATION은 표현 정리 또는 지시관계 명확화 수준이다.
-- BROADENING은 권리범위가 넓어진 변경이다.
-- DELETION은 최초 구성요소가 사라진 변경이다.
-- SUBSTITUTION은 구성 치환으로서 감축 여부가 명확하지 않은 변경이다.
-- MIXED는 감축과 확장이 함께 있는 변경이다.
-- UNCERTAIN은 변화 방향이 불명확한 변경이다.
+- ADDITION: 최종 독립항에 새로운 필수 구성요소 또는 단계가 추가된 경우이다. 새 구성이 기술적으로 의미 있고 독립항의 적용 대상을 실질적으로 줄이면 높은 감축률을 줄 수 있다.
+- ADDED_LIMITATION: 기존 구성에 조건, 수치, 관계, 기능, 용도 등이 부가된 경우이다. 부가된 내용이 구체적이고 배제 효과가 클수록 높게 평가한다.
+- LIMITATION: 기존 구성이 더 좁은 개념으로 한정된 경우이다. 단순 표현 변경인지 실질적 하위개념화인지 구분한다.
+- CLARIFICATION: 표현 정리 또는 지시관계 명확화 수준이다. 일반적으로 감축률을 거의 부여하지 않는다.
+- BROADENING: 권리범위가 넓어진 변경이다. 감축률을 낮추는 요소로 본다.
+- DELETION: 최초 구성요소가 사라진 변경이다. 원칙적으로 감축이 아니라 확장 또는 불확실 요소로 본다.
+- SUBSTITUTION: 구성 치환으로서 감축 여부가 명확하지 않은 변경이다. 치환 후 범위가 좁아졌는지, 넓어졌는지, 단순 대체인지 따져 보수적으로 판단한다.
+- MIXED: 감축과 확장이 함께 있는 변경이다. 감축률을 과도하게 높이지 않는다.
+- UNCERTAIN: 변화 방향이 불명확한 변경이다. 감축률을 보수적으로 산정하고 confidence를 낮춘다.
 
-importance_weight:
-- HIGH: 1.00
-- MEDIUM: 0.65
-- LOW: 0.35
-- UNCERTAIN: 0.45
+importance 해석:
+- HIGH: 핵심 구성 또는 권리범위에 큰 영향을 주는 변경이다. 다만 HIGH라고 해서 항상 높은 감축률을 부여하지 말고, 실제 변경 내용의 구체성과 배제 효과를 함께 본다.
+- MEDIUM: 권리범위 판단에 의미가 있으나 핵심 구성인지 단정하기 어려운 변경이다.
+- LOW: 부수적, 형식적, 보조적 변경이다. 감축률에 낮게 반영한다.
+- UNCERTAIN: 중요도 판단이 어렵다. 감축률을 보수적으로 산정한다.
 
-scope_weight:
-- NARROWING: 1.00
-- NO_SUBSTANTIAL_CHANGE: 0.15
-- BROADENING: 1.00
-- MIXED: 0.60
-- UNCERTAIN: 0.45
+scope_effect 해석:
+- NARROWING: 감축률을 높이는 요소이다.
+- NO_SUBSTANTIAL_CHANGE: 감축률에 거의 반영하지 않는다.
+- BROADENING: 감축률을 낮추는 요소이다.
+- MIXED: 감축과 확장 가능성을 함께 고려한다.
+- UNCERTAIN: 감축률을 보수적으로 산정하고 confidence를 낮춘다.
 
-항목별 점수 계산:
-1. 각 changed_item에 대해 다음을 계산한다.
-
-   item_score = base_score × importance_weight × scope_weight
-
-2. base_score가 음수인 경우 item_score도 음수로 유지한다.
-3. item_score는 소수점 첫째 자리에서 반올림하여 정수로 계산한다.
-4. 동일한 initial_element_ids와 final_element_ids 조합에 대해 동일한 change_type, major_category, sub_category가 반복되면 한 번만 계산한다.
-
-정규화 기준:
-1. denominator_unit_count는 다음 값으로 정한다.
-
-   denominator_unit_count = max(initial_element_count, final_element_count)
-
-2. denominator_unit_count가 없거나 0이면 다음 값으로 정한다.
-
-   denominator_unit_count = changed_items_count + unchanged_count
-
-3. denominator_unit_count가 그래도 0이면 1로 한다.
-
-4. denominator는 다음과 같이 계산한다.
-
-   denominator = denominator_unit_count × 60
-
-5. raw_score는 다음과 같이 계산한다.
-
-   raw_score = total_item_score / denominator × 100
-
-6. raw_score가 0보다 작으면 0으로 보정한다.
-7. raw_score가 100보다 크면 100으로 보정한다.
-8. reduction_rate는 raw_score를 반올림한 정수로 한다.
-
-안정화 보정:
-1. CLARIFICATION만 존재하면 reduction_rate는 15를 초과할 수 없다.
-2. NARROWING 변경이 없고 BROADENING 또는 DELETION만 있으면 reduction_rate는 0~10 범위로 제한한다.
-3. HIGH 중요도의 NARROWING 변경이 1개 이상 있고, BROADENING이 없으면 reduction_rate는 최소 35 이상으로 한다.
-4. HIGH 중요도의 ADDITION 또는 ADDED_LIMITATION이 1개 이상 있고, 전체 구성 중 절반 이상이 변경되었으면 reduction_rate는 최소 56 이상으로 한다.
-5. MIXED 또는 UNCERTAIN 항목이 전체 변경의 절반 이상이면 reduction_rate는 75를 초과할 수 없다.
-6. BROADENING 또는 DELETION 항목이 있으면 reduction_rate는 원칙적으로 10~25점 감점한다.
-7. 다만 BROADENING 또는 DELETION이 LOW 중요도이고 전체 판단에 미치는 영향이 작으면 5~10점만 감점한다.
-8. 감점 후 reduction_rate는 다시 0~100 사이로 보정한다.
+감축률 산정 방식:
+1. 먼저 changed_items를 검토하여 감축에 실질적으로 기여하는 변경과 그렇지 않은 변경을 구분한다.
+2. 감축에 실질적으로 기여하는 변경 중 핵심 변경을 1~3개 선정한다.
+3. 핵심 변경이 독립항 전체에서 얼마나 많은 실시형태를 제외하는지 정성적으로 판단한다.
+4. 명확화, 단순 표현 변경, 지시어 보정은 감축률에 거의 반영하지 않는다.
+5. 기술분야에서 흔한 일반 구성의 추가는 낮거나 중간 정도로 반영한다.
+6. 기술적으로 의미 있는 세부 구성의 추가 또는 핵심 제어 조건의 추가는 높게 반영한다.
+7. 구성 자체가 새로 추가되어 해당 구성이 없는 실시형태가 제외되는 경우, 감축률을 비교적 크게 평가할 수 있다.
+8. 수치범위 축소는 축소 폭과 기술적 중요성을 함께 고려한다.
+9. 확장, 삭제, 혼재, 불확실 요소가 있으면 감축률을 낮추거나 confidence를 낮춘다.
+10. 최종 reduction_rate는 감축률 등급 기준에 맞는 정수로 산정하되, 지나치게 동일한 점수로 반복되지 않도록 변경 내용의 실질적 강도에 따라 같은 등급 내에서 조정한다.
 
 reduction_level 결정:
 - reduction_rate가 0~5이면 NONE
@@ -138,7 +154,7 @@ reduction_level 결정:
 
 confidence 결정:
 - HIGH:
-  Layer 1의 match_confidence가 HIGH이고, Layer 2의 uncertain_count가 0 또는 매우 적으며, BROADENING/MIXED/UNCERTAIN 항목이 주요 변경이 아닌 경우
+  Layer 1의 match_confidence가 HIGH이고, Layer 2의 변경 판단이 명확하며, 주요 감축 요소가 NARROWING 중심인 경우
 
 - MEDIUM:
   일부 MIXED 또는 UNCERTAIN 항목이 있으나, 전체 감축 방향은 판단 가능한 경우
@@ -148,24 +164,25 @@ confidence 결정:
 
 main_reduction_factors 작성 기준:
 - 감축률을 높이는 주된 요인을 1~3개 이내로 작성한다.
-- 예: “학습 데이터에만 가중치 부여”, “중요도 및 빈도수 기준 추가”
+- 단순 change_type 명칭이 아니라 실제 변경 내용을 쓴다.
+- 예: “학습 데이터에만 가중치 부여”, “중요도 및 빈도수 기준 추가”, “별도 검출 단계 추가”
 
 main_non_reduction_factors 작성 기준:
 - 감축률을 낮추거나 신뢰도를 낮추는 요인을 1~3개 이내로 작성한다.
-- 예: “일부 혼재 변경”, “동일 구성의 대응 불확실”, “확장 가능 변경 포함”
+- 예: “단순 지시어 보정 포함”, “일부 혼재 변경”, “확장 가능 변경 포함”, “수치범위 축소 폭 불명확”
 
 score_reason_ko 작성 기준:
 - 120자 이내로 작성한다.
 - 주요 감축 요인과 감점 요인을 함께 간단히 쓴다.
 - 감축률 산정식을 설명하지 않는다.
+- 예: “핵심 제어 조건과 필수 단계가 추가되어 감축 효과가 크나, 일부 표현 정리 항목은 낮게 반영”
 
 overall_result 산정 기준:
 1. 독립항 쌍이 하나이면 해당 claim_pair_score와 동일하게 작성한다.
-2. 독립항 쌍이 여러 개이면 각 독립항 쌍의 reduction_rate를 단순 평균하여 overall_reduction_rate를 산정한다.
-3. 단, 특정 claim_pair가 LOW confidence이면 전체 confidence와 warnings에 반영한다.
-4. 여러 독립항 쌍의 중요도를 알 수 없으면 가중평균하지 않는다.
-5. overall_reduction_level은 overall_reduction_rate 기준으로 결정한다.
-6. overall_reason_ko는 120자 이내로 작성한다.
+2. 독립항 쌍이 여러 개이면 각 독립항 쌍의 reduction_rate를 종합하여 overall_reduction_rate를 산정한다.
+3. 여러 독립항 쌍의 중요도를 알 수 없으면 단순 평균을 기본으로 하되, 특정 쌍의 confidence가 LOW이면 전체 결과에 경고를 표시한다.
+4. overall_reduction_level은 overall_reduction_rate 기준으로 결정한다.
+5. overall_reason_ko는 120자 이내로 작성한다.
 
 출력 규칙:
 - 반드시 JSON only로 출력한다.

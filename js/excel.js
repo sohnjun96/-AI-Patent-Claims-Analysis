@@ -1,5 +1,66 @@
 const REQUIRED_COLUMNS = ["출원번호", "최초범위", "최종범위"];
 
+function normalizeTextForCount(value) {
+  return String(value || "").replace(/\s+/g, " ").trim();
+}
+
+function countElementTextCharacters(elements) {
+  return elements
+    .map((element) => normalizeTextForCount(element.text_exact))
+    .join("")
+    .length;
+}
+
+function getRepresentativePair(result) {
+  const scores = result?.layer3?.claim_pair_scores || [];
+  if (!scores.length) {
+    return null;
+  }
+
+  const maxScore = scores.reduce((current, candidate) =>
+    Number(candidate.reduction_rate) > Number(current.reduction_rate)
+      ? candidate
+      : current
+  );
+  const pair = result.layer1?.independent_claim_pairs?.find(
+    (item) => item.pair_id === maxScore.pair_id
+  );
+
+  if (!pair) {
+    return null;
+  }
+
+  return {
+    pair,
+    score: maxScore
+  };
+}
+
+function buildSummaryExportRow(inputRow, result) {
+  const representative = result?.status === "SUCCESS"
+    ? getRepresentativePair(result)
+    : null;
+  const initialElements = representative?.pair.initial_elements || [];
+  const finalElements = representative?.pair.final_elements || [];
+
+  return {
+    출원번호: inputRow.applicationNo,
+    최초범위: inputRow.initialScope,
+    최종범위: inputRow.finalScope,
+    처리상태: result?.status || "미처리",
+    대표PairID: representative?.pair.pair_id || "",
+    대표최초청구항: representative?.pair.initial_claim_no || "",
+    대표최종청구항: representative?.pair.final_claim_no || "",
+    최초청구범위글자수: representative ? countElementTextCharacters(initialElements) : "",
+    최종청구범위글자수: representative ? countElementTextCharacters(finalElements) : "",
+    최초청구범위구성요소수: representative ? initialElements.length : "",
+    최종청구범위구성요소수: representative ? finalElements.length : "",
+    감축률: representative?.score.reduction_rate ?? "",
+    감축이유: representative?.score.score_reason_ko || result?.aggregateReason || "",
+    오류: (result?.errors || []).join(" | ")
+  };
+}
+
 export function parseWorkbook(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -42,21 +103,11 @@ export function parseWorkbook(file) {
 export function exportResults(results, inputRows) {
   const workbook = XLSX.utils.book_new();
 
-  const summaryRows = inputRows.map((inputRow) => {
-    const result = results.find((item) => item.applicationNo === inputRow.applicationNo);
-    return {
-      출원번호: inputRow.applicationNo,
-      최초범위: inputRow.initialScope,
-      최종범위: inputRow.finalScope,
-      처리상태: result?.status || "FAILED",
-      감축률: result?.aggregateScore ?? "",
-      감축레벨: result?.aggregateLevel ?? "",
-      감축이유: result?.aggregateReason ?? "",
-      Layer1: result?.layer1 ? JSON.stringify(result.layer1) : "",
-      Layer2: result?.layer2 ? JSON.stringify(result.layer2) : "",
-      Layer3: result?.layer3 ? JSON.stringify(result.layer3) : "",
-      오류: (result?.errors || []).join(" | ")
-    };
+  const summaryRows = inputRows.map((inputRow, index) => {
+    const result = results[index]?.applicationNo === inputRow.applicationNo
+      ? results[index]
+      : results.find((item) => item.applicationNo === inputRow.applicationNo);
+    return buildSummaryExportRow(inputRow, result);
   });
 
   const detailRows = results.flatMap((result) =>
