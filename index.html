@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>청구범위 감축 분석기</title>
+    <title>청구범위 점수 분석기</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -16,19 +16,13 @@
         </svg>
         <div class="logo-copy">
           <p class="eyebrow">Patent Claim Reduction Analyzer</p>
-          <h1>청구범위 감축 분석기<span class="badge-beta">v0.2</span></h1>
-          <p class="hero-copy">독립항 기준 3단계 분석과 감축률 보고서를 관리합니다.</p>
+          <h1>청구범위 점수 분석기 PPH <span class="badge-beta">simple</span></h1>
+          <p class="hero-copy">청구범위 감축률을 계산하고 통계를 확인합니다.</p>
         </div>
       </div>
-      <nav class="header-status" aria-label="상단 메뉴">
-        <span class="status-badge">OpenAI /v1 · OpenWebUI /api</span>
+      <nav class="header-status" aria-label="상단 상태">
+        <span class="status-badge">Single Prompt Pipeline</span>
         <span class="status-badge subtle">Excel workflow</span>
-        <button id="settings-button" class="icon-button" type="button" title="설정" aria-label="설정 열기">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 8.5A3.5 3.5 0 1 0 12 15.5A3.5 3.5 0 0 0 12 8.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M19.4 15A1.8 1.8 0 0 0 19.8 17L20 17.2A2 2 0 0 1 17.2 20L17 19.8A1.8 1.8 0 0 0 15 19.4A1.8 1.8 0 0 0 14 21V21.3A2 2 0 0 1 10 21.3V21A1.8 1.8 0 0 0 9 19.4A1.8 1.8 0 0 0 7 19.8L6.8 20A2 2 0 0 1 4 17.2L4.2 17A1.8 1.8 0 0 0 4.6 15A1.8 1.8 0 0 0 3 14H2.7A2 2 0 0 1 2.7 10H3A1.8 1.8 0 0 0 4.6 9A1.8 1.8 0 0 0 4.2 7L4 6.8A2 2 0 0 1 6.8 4L7 4.2A1.8 1.8 0 0 0 9 4.6A1.8 1.8 0 0 0 10 3V2.7A2 2 0 0 1 14 2.7V3A1.8 1.8 0 0 0 15 4.6A1.8 1.8 0 0 0 17 4.2L17.2 4A2 2 0 0 1 20 6.8L19.8 7A1.8 1.8 0 0 0 19.4 9A1.8 1.8 0 0 0 21 10H21.3A2 2 0 0 1 21.3 14H21A1.8 1.8 0 0 0 19.4 15Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
       </nav>
     </header>
 
@@ -36,8 +30,8 @@
       <section class="panel input-panel" id="upload-panel">
         <div class="panel-header">
           <div class="panel-title-wrap">
-            <h2>입력 데이터</h2>
-            <div class="panel-title-meta">출원번호, 최초범위, 최종범위 3열 엑셀 업로드</div>
+            <h2>입력 파일</h2>
+            <div class="panel-title-meta">필수 열: 출원번호, 한국 청구범위, 외국 청구범위</div>
           </div>
           <div class="panel-header-actions">
             <label class="inline-file-button">
@@ -47,190 +41,118 @@
           </div>
         </div>
         <div class="panel-summary upload-summary">
-          <div class="summary-title">업로드 상태</div>
+          <div class="summary-title">실행 상태</div>
           <div class="summary-row">
-            <span id="progress-message">대기 중</span>
-            <span id="upload-message"></span>
-          </div>
-          <div class="summary-row summary-row-secondary">
-            <span id="analysis-status-message">분석 대기 중</span>
-            <span id="elapsed-time-message">00:00</span>
+            <span id="status-message">대기 중</span>
           </div>
         </div>
-        <div class="panel-body scrollable">
-          <div class="table-wrapper compact input-preview-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>출원번호</th>
-                  <th>최초범위</th>
-                  <th>최종범위</th>
-                </tr>
-              </thead>
-              <tbody id="input-table-body"></tbody>
-            </table>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h2>API 설정</h2>
+            <div class="panel-title-meta">Base URL, 모델, 키, 동시 실행 수</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="settings-grid">
+            <label>
+              Base URL
+              <input id="base-url-input" placeholder="https://api.openai.com/v1" />
+            </label>
+            <label>
+              모델
+              <input id="model-input" placeholder="gpt-4.1-mini" />
+            </label>
+            <label>
+              API Key
+              <input id="api-key-input" type="password" placeholder="sk-..." />
+            </label>
+            <label>
+              동시 실행 수
+              <input id="concurrency-input" type="number" min="1" max="20" value="3" />
+            </label>
+            <label>
+              Temperature
+              <input id="temperature-input" type="number" min="0" max="2" step="0.1" value="0" />
+            </label>
+            <label>
+              Reasoning Effort
+              <select id="reasoning-effort-input">
+                <option value="">(미설정)</option>
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+              </select>
+            </label>
           </div>
         </div>
       </section>
 
       <section class="action-bar">
         <div class="analysis-mode-toggle">
-          <span class="analysis-metric-chip">Layer 1 구조화</span>
-          <span class="analysis-metric-chip">Layer 2 감축판단</span>
-          <span class="analysis-metric-chip">Layer 3 점수산정</span>
+          <span class="analysis-metric-chip">단일 프롬프트</span>
+          <span class="analysis-metric-chip">점수만 출력</span>
+          <span class="analysis-metric-chip">통계/분포 자동 계산</span>
         </div>
         <div class="action-buttons">
-          <button id="analyze-button" class="btn-large-primary">감축 분석 실행</button>
+          <button id="analyze-button" class="btn-large-primary" type="button">점수 분석 실행</button>
         </div>
       </section>
 
       <section class="analysis-command-dock">
         <div class="analysis-command-head">
           <div class="analysis-dock-metrics">
-            <span class="analysis-metric-chip">전체 <strong id="summary-total">0</strong></span>
-            <span class="analysis-metric-chip">성공 <strong id="summary-success">0</strong></span>
-            <span class="analysis-metric-chip">실패 <strong id="summary-failed">0</strong></span>
-            <span class="analysis-metric-chip">평균 <strong id="summary-average">-</strong></span>
-            <span class="analysis-metric-chip runtime-chip">진행 <strong id="summary-progress">0 / 0</strong></span>
-            <span class="analysis-metric-chip runtime-chip">실행 시간 <strong id="summary-elapsed">00:00</strong></span>
+            <span class="analysis-metric-chip">평균 <strong id="stat-mean">-</strong></span>
+            <span class="analysis-metric-chip">표준편차 <strong id="stat-std">-</strong></span>
+            <span class="analysis-metric-chip">최대값 <strong id="stat-max">-</strong></span>
+            <span class="analysis-metric-chip">최소값 <strong id="stat-min">-</strong></span>
+            <span class="analysis-metric-chip">샘플 수 <strong id="stat-count">0</strong></span>
+            <span class="analysis-metric-chip">걸린 시간 <strong id="stat-elapsed">00:00</strong></span>
           </div>
           <div class="analysis-dock-actions">
-            <button id="export-button" class="btn-secondary-sm">결과 엑셀 내보내기</button>
+            <button id="export-button" class="btn-secondary-sm" type="button">점수 리스트 엑셀 저장</button>
           </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h2>히스토그램</h2>
+            <div class="panel-title-meta">점수 구간별 빈도 분포</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="histogram" class="histogram"></div>
         </div>
       </section>
 
       <section class="panel result-panel" id="results-panel">
         <div class="panel-header">
           <div class="panel-title-wrap">
-            <h2>분석 결과</h2>
-            <div class="panel-title-meta">출원별 대표 감축률과 처리 상태를 확인합니다.</div>
+            <h2>점수 리스트</h2>
+            <div class="panel-title-meta">출원번호별 점수 결과</div>
           </div>
         </div>
         <div class="panel-body">
-          <div class="empty-state result-empty-note" id="result-empty-note">
-            분석 전에는 결과 테이블이 비어 있습니다. 설정과 입력 파일을 확인한 뒤 감축 분석을 실행하세요.
-          </div>
           <div class="table-wrapper result-table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>출원번호</th>
-                  <th>감축률</th>
-                  <th>감축 레벨</th>
-                  <th>주요 이유</th>
-                  <th>처리 상태</th>
-                  <th>상세</th>
+                  <th>점수</th>
+                  <th>상태</th>
+                  <th>오류</th>
                 </tr>
               </thead>
-              <tbody id="results-table-body"></tbody>
+              <tbody id="results-body"></tbody>
             </table>
           </div>
         </div>
       </section>
     </main>
-
-    <dialog id="settings-dialog" class="modal-dialog settings-dialog">
-      <div class="modal-frame">
-        <header class="modal-header">
-          <div>
-            <h2>설정</h2>
-            <p>API 연결과 레이어 프롬프트를 관리합니다.</p>
-          </div>
-          <button id="close-settings-button" class="icon-button dark" type="button" title="닫기" aria-label="설정 닫기">×</button>
-        </header>
-        <div class="modal-body">
-          <section class="settings-section">
-            <h3>API 설정</h3>
-            <div class="settings-grid">
-              <label>
-                Base URL
-                <input id="base-url-input" placeholder="https://api.openai.com/v1 또는 https://llm.moip.go.kr/api" />
-              </label>
-              <label>
-                정규화 URL
-                <input id="normalized-base-url-input" readonly />
-              </label>
-              <label>
-                API Key
-                <input id="api-key-input" type="password" />
-              </label>
-              <label>
-                모델
-                <input id="model-input" list="model-options" placeholder="모델명을 입력하거나 목록에서 선택" autocomplete="off" />
-                <datalist id="model-options"></datalist>
-              </label>
-              <label>
-                Temperature
-                <input id="temperature-input" type="number" min="0" max="2" step="0.1" />
-              </label>
-              <label>
-                동시 실행 수
-                <input id="concurrency-input" type="number" min="1" max="10" step="1" />
-              </label>
-            </div>
-            <div class="status-row panel-foot-row">
-              <span id="save-message"></span>
-              <span id="model-message"></span>
-            </div>
-            <div class="modal-actions">
-              <button id="refresh-models-button" class="btn-secondary-sm" type="button">모델 새로고침</button>
-              <button id="save-settings-button" class="btn-large-primary" type="button">설정 저장</button>
-            </div>
-          </section>
-
-          <section class="settings-section">
-            <div class="section-title-row">
-              <h3>프롬프트 설정</h3>
-              <button id="reset-artifacts-button" class="btn-secondary-sm" type="button">기본값 복원</button>
-            </div>
-            <div class="editor-grid">
-              <label>
-                Layer 1 Prompt
-                <textarea id="layer1-prompt-input" rows="10"></textarea>
-              </label>
-              <label>
-                Layer 2 Prompt
-                <textarea id="layer2-prompt-input" rows="10"></textarea>
-              </label>
-              <label>
-                Layer 3 Prompt
-                <textarea id="layer3-prompt-input" rows="10"></textarea>
-              </label>
-              <label>
-                Existing Feature Specification
-                <textarea id="reference-existing-input" rows="10"></textarea>
-              </label>
-              <label>
-                Range or Condition Limitation
-                <textarea id="reference-range-input" rows="10"></textarea>
-              </label>
-              <label>
-                Mandatory Element or Step Addition
-                <textarea id="reference-mandatory-input" rows="10"></textarea>
-              </label>
-              <label>
-                Choice or Target Scope Reduction
-                <textarea id="reference-choice-input" rows="10"></textarea>
-              </label>
-            </div>
-          </section>
-        </div>
-      </div>
-    </dialog>
-
-    <dialog id="claim-text-dialog" class="modal-dialog text-dialog">
-      <div class="modal-frame">
-        <header class="modal-header">
-          <div>
-            <h2 id="claim-text-title">청구범위 전체 내용</h2>
-            <p id="claim-text-meta"></p>
-          </div>
-          <button id="close-claim-text-button" class="icon-button dark" type="button" title="닫기" aria-label="전체 내용 닫기">×</button>
-        </header>
-        <pre id="claim-text-content" class="claim-full-text"></pre>
-      </div>
-    </dialog>
 
     <script src="vendor/xlsx.full.min.js"></script>
     <script type="module" src="js/app.js"></script>

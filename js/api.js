@@ -90,23 +90,29 @@ export async function fetchModels(settings) {
 }
 
 export async function runChatCompletion(settings, prompt) {
+  const body = {
+    model: settings.model,
+    temperature: settings.temperature,
+    stream: false,
+    messages: [
+      {
+        role: "user",
+        content: prompt
+      }
+    ]
+  };
+
+  if (settings.reasoningEffort) {
+    body.reasoning_effort = settings.reasoningEffort;
+  }
+
   const response = await fetch(buildApiUrl(settings.normalizedBaseUrl, "/chat/completions"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${settings.apiKey}`
     },
-    body: JSON.stringify({
-      model: settings.model,
-      temperature: settings.temperature,
-      stream: false,
-      messages: [
-        {
-          role: "user",
-          content: prompt
-        }
-      ]
-    })
+    body: JSON.stringify(body)
   });
 
   if (!response.ok) {

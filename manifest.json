@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "청구범위 감축 분석기",
+  "name": "청구범위 감축 분석기 - PPH",
   "description": "OpenAI 호환 API를 이용해 특허 청구범위 감축률을 분석하는 크롬 확장 프로그램",
   "version": "0.2.0",
   "action": {
-    "default_title": "청구범위 감축 분석기"
+    "default_title": "청구범위 감축 분석기 - PPH"
   },
   "background": {
     "service_worker": "background.js"

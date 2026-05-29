@@ -484,6 +484,17 @@ textarea {
   padding: 14px 18px;
 }
 
+.analysis-command-dock .analysis-metric-chip {
+  background: #f8fafc;
+  border: 1px solid #d7dfea;
+  color: #111827;
+}
+
+.analysis-command-dock .analysis-metric-chip strong {
+  color: #111827 !important;
+  font-weight: 800;
+}
+
 .analysis-command-head {
   justify-content: space-between;
   flex-wrap: wrap;
@@ -881,5 +892,89 @@ tbody tr.selected-row {
 
   .panel-title-meta {
     white-space: normal;
+  }
+}
+
+.simple-app {
+  max-width: 1100px;
+  margin: 24px auto;
+  padding: 0 16px 40px;
+  font-family: "Noto Sans KR", "Segoe UI", sans-serif;
+}
+
+.panel {
+  border: 1px solid #d8dee8;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+  background: #fff;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.grid-2 label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.grid-2 .full {
+  grid-column: 1 / -1;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.histogram {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  min-height: 170px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px;
+  background: #f8fafc;
+}
+
+.hist-bin {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hist-bar {
+  width: 100%;
+  max-width: 40px;
+  background: #2563eb;
+  border-radius: 6px 6px 0 0;
+}
+
+.hist-count,
+.hist-label {
+  font-size: 11px;
+  color: #334155;
+  white-space: nowrap;
+}
+
+#status-message {
+  margin: 10px 0;
+}
+
+@media (max-width: 900px) {
+  .grid-2,
+  .stats-grid {
+    grid-template-columns: 1fr;
   }
 }
