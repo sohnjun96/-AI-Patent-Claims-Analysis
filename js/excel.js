@@ -1,4 +1,4 @@
-﻿const REQUIRED_COLUMNS = ["출원번호", "한국 청구범위", "외국 청구범위"];
+const REQUIRED_COLUMNS = ["한국 출원번호", "외국 출원번호", "한국 청구범위", "외국 청구범위"];
 
 export function parseWorkbook(file) {
   return new Promise((resolve, reject) => {
@@ -18,13 +18,18 @@ export function parseWorkbook(file) {
         });
 
         const normalizedRows = rows.map((row) => ({
-          applicationNo: String(row["출원번호"] || "").trim(),
+          koreanApplicationNo: String(row["한국 출원번호"] || "").trim(),
+          foreignApplicationNo: String(row["외국 출원번호"] || "").trim(),
           koreanClaims: String(row["한국 청구범위"] || "").trim(),
           foreignClaims: String(row["외국 청구범위"] || "").trim()
         }));
 
         const invalidRow = normalizedRows.findIndex(
-          (row) => !row.applicationNo || !row.koreanClaims || !row.foreignClaims
+          (row) =>
+            !row.koreanApplicationNo ||
+            !row.foreignApplicationNo ||
+            !row.koreanClaims ||
+            !row.foreignClaims
         );
         if (invalidRow >= 0) {
           throw new Error(`${invalidRow + 2}행에 빈 필수 값이 있습니다.`);

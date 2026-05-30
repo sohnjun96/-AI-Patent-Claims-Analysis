@@ -112,7 +112,8 @@ function renderResults() {
     .map(
       (item) => `
       <tr>
-        <td>${escapeHtml(item.applicationNo)}</td>
+        <td>${escapeHtml(item.koreanApplicationNo || "-")}</td>
+        <td>${escapeHtml(item.foreignApplicationNo || "-")}</td>
         <td>${item.score ?? "-"}</td>
         <td>${escapeHtml(item.status)}</td>
         <td>${escapeHtml(item.error || "")}</td>
@@ -316,7 +317,8 @@ async function onAnalyze() {
 
 function onExport() {
   const rows = state.results.map((result) => ({
-    출원번호: result?.applicationNo || "",
+    "한국 출원번호": result?.koreanApplicationNo || "",
+    "외국 출원번호": result?.foreignApplicationNo || "",
     점수: Number.isFinite(result?.score) ? result.score : "",
     상태: result?.status || "",
     오류: result?.error || ""

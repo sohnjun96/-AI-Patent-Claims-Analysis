@@ -44,14 +44,16 @@ export async function analyzeRow(inputRow, settings, promptTemplate) {
     }
 
     return {
-      applicationNo: inputRow.applicationNo,
+      koreanApplicationNo: inputRow.koreanApplicationNo,
+      foreignApplicationNo: inputRow.foreignApplicationNo,
       score,
       status: "SUCCESS",
       error: ""
     };
   } catch (error) {
     return {
-      applicationNo: inputRow.applicationNo,
+      koreanApplicationNo: inputRow.koreanApplicationNo,
+      foreignApplicationNo: inputRow.foreignApplicationNo,
       score: null,
       status: "FAILED",
       error: error instanceof Error ? error.message : "알 수 없는 오류"
